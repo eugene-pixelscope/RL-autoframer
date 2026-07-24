@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PX T-CAM Spatial Lab</title>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="hypotheses.css">
+  <link rel="stylesheet" href="algorithm.css">
+  <link rel="stylesheet" href="camera-preview.css">
+  <link rel="stylesheet" href="preference.css">
+  <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="ball-state.css">
+  <link rel="stylesheet" href="model-registry.css">
+</head>
+<body>
+  <nav class="app-nav"><b>PX SCOPE</b><a class="active" href="/">SIMULATOR</a><a href="/arena.html">ARENA</a><a href="/training/">TRAINING</a></nav>
+  <main>
+    <header>
+      <div><div class="eyebrow">PX SCOPE / DIGITAL TWIN</div><h1>T-CAM SPATIAL LAB</h1></div>
+      <span id="status">INITIALIZING SCENE…</span>
+    </header>
+
+    <section class="toolbar panel">
+      <button id="prev" class="icon" title="이전 프레임 [←]">◀</button>
+      <button id="play" class="primary" title="재생/정지 [Space]">▶ PLAY</button>
+      <button id="next" class="icon" title="다음 프레임 [→]">▶</button>
+      <label>속도 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <span class="divider"></span>
+      <label><input id="showBall" type="checkbox" checked> BALL</label>
+      <label><input id="showPerson" type="checkbox" checked> PERSON</label>
+      <label><input id="showHeatmap" type="checkbox" checked> PROBABILITY</label>
+      <span class="spacer"></span>
+      <button id="cameraPerspective" class="camera active" title="Perspective [1]">PERSPECTIVE</button>
+      <button id="cameraTop" class="camera" title="Top [2]">TOP</button>
+      <button id="help" class="icon" title="단축키 [?]">?</button>
+    </section>
+
+    <section class="timeline panel">
+      <span class="live-dot"></span><span class="timeline-label">REPLAY</span>
+      <button id="prevMissing" title="이전 ball 미수신 프레임">◀ MISS</button>
+      <button id="nextMissing" title="다음 ball 미수신 프레임">MISS ▶</button>
+      <div class="timeline-control"><input id="seek" type="range" min="0" value="0" step="1"><canvas id="sparseTrack" class="sparse-track" aria-label="Sparse ball detection intervals"></canvas><canvas id="missingTrack" class="missing-track" aria-label="Frames without new ball data"></canvas></div>
+      <span id="missingFrameInfo" class="missing-frame-info">BALL INPUT —</span>
+      <span id="time">00:00.000</span>
+    </section>
+
+    <section class="workspace">
+      <aside id="hypothesisPanel" class="hypothesis-panel panel">
+        <div class="panel-title model-title">MODEL REGISTRY <button id="refreshModels" title="모델 목록 새로고침" aria-label="모델 목록 새로고침">↻</button></div>
+        <div id="modelRegistry" class="model-registry"><div class="model-empty">LOADING MODELS…</div></div>
+        <div id="modelRegistryStatus" class="model-registry-status">SELECT A MODEL TO BUILD ITS MATCH TRAJECTORY</div>
+
+        <details class="hypothesis" open>
+          <summary><input id="enableMeasurement" type="checkbox" checked><span><b>MEASUREMENT</b><small>현재 관측 중심</small></span><i>⌄</i></summary>
+          <div class="hypothesis-settings"><label>Gaussian σ <output id="sigmaValue">3.0 m</output><input id="sigma" type="range" min="0.5" max="15" step="0.5" value="3"></label></div>
+        </details>
+
+        <details class="hypothesis">
+          <summary><input id="enableTemporal" type="checkbox" checked><span><b>TEMPORAL</b><small>관측 상승·소실 감쇠</small></span><i>⌄</i></summary>
+          <div class="hypothesis-settings">
+            <label>상승 τ <output id="riseValue">0.6 s</output><input id="riseTau" type="range" min="0.1" max="3" step="0.1" value="0.6"></label>
+            <label>감쇠 τ <output id="fallValue">1.2 s</output><input id="fallTau" type="range" min="0.1" max="5" step="0.1" value="1.2"></label>
+            <label>재검출 확산 <output id="reacquireValue">2.5×</output><input id="reacquireSpread" type="range" min="0" max="5" step="0.25" value="2.5"></label>
+            <label>재검출 증거 <output id="reacquireGainValue">0.35</output><input id="reacquireGain" type="range" min="0.05" max="0.8" step="0.05" value="0.35"></label>
+          </div>
+        </details>
+
+        <details class="hypothesis">
+          <summary><input id="enableMotion" type="checkbox" checked><span><b>MOTION</b><small>속도 기반 위치 예측</small></span><i>⌄</i></summary>
+          <div class="hypothesis-settings muted">현재 속도 벡터로 공백 구간의 위치를 예측합니다.</div>
+        </details>
+
+        <details class="hypothesis">
+          <summary><input id="enableLinearity" type="checkbox" checked><span><b>LINEARITY</b><small>직선 궤적 가중치</small></span><i>⌄</i></summary>
+          <div class="hypothesis-settings">
+            <label>허용오차 <output id="lineValue">1.50 m</output><input id="lineTolerance" type="range" min="0.25" max="5" step="0.25" value="1.5"></label>
+            <label>방향 확산비 <output id="aspectValue">4.0×</output><input id="lineAspect" type="range" min="1" max="8" step="0.5" value="4"></label>
+          </div>
+        </details>
+
+        <details class="hypothesis">
+          <summary><input id="enableOcclusion" type="checkbox" checked><span><b>OCCLUSION</b><small>전방 단일 선수</small></span><i>⌄</i></summary>
+          <div class="hypothesis-settings">
+            <label>가림 반경 <output id="occlusionValue">2.0 m</output><input id="occlusionRadius" type="range" min="0.5" max="5" step="0.25" value="2"></label>
+            <label>탐색거리 <output id="lookaheadValue">30 m</output><input id="occlusionLookahead" type="range" min="5" max="50" step="1" value="30"></label>
+          </div>
+        </details>
+
+        <details class="hypothesis">
+          <summary><input id="enableNoiseGate" type="checkbox" checked><span><b>NOISE GATE</b><small>비현실적 속도 감점</small></span><i>⌄</i></summary>
+          <div class="hypothesis-settings"><label>최대 속도 <output id="speedValue">40 m/s</output><input id="maxSpeed" type="range" min="10" max="60" step="1" value="40"></label></div>
+        </details>
+
+        <div class="panel-title algorithm-title">ALGORITHM <span>VALIDATION</span></div>
+        <details class="hypothesis algorithm" open>
+          <summary><input id="enablePhysicsModel" type="checkbox" checked><span><b>PHYSICS-INFORMED PLAYER-BALL</b><small>통합 상태 추정</small></span><i>⌄</i></summary>
+          <div class="hypothesis-settings">
+            <label>시간 신뢰도 감쇠 τ <output id="physicsDecayValue">2.0 s</output><input id="physicsDecay" type="range" min="0.2" max="5" step="0.1" value="2"></label>
+            <div class="muted">정지·땅볼·관성·선수 상호작용 모드를 혼합하고 제한된 보정과 공분산을 함께 출력합니다.</div>
+          </div>
+        </details>
+      </aside>
+
+      <section class="viewport panel">
+        <div class="viewport-head"><span id="renderMode">WEBGL · PBR</span></div>
+        <div id="scene"></div>
+        <div class="legend"><span>LOW</span><i></i><span>HIGH</span></div>
+        <div class="viewport-hint">LMB ORBIT · WHEEL ZOOM · RMB PAN</div>
+        <div class="telemetry"><b id="frameInfo">FRAME —</b><span id="ballState" class="state stale">LAST OBSERVATION</span><span id="ageInfo">BALL —</span></div>
+      </section>
+
+      <aside class="scene-panel panel">
+        <div class="panel-title">SCENE</div>
+        <div class="metric"><span>VIEW</span><b id="viewName">PERSPECTIVE</b></div>
+        <div class="metric"><span>CONFIDENCE</span><b id="confidenceValue">0.000</b></div>
+        <div class="metric"><span>TOUCH CANDIDATE</span><b id="touchCandidateInfo">—</b></div>
+        <div class="meter"><i id="confidenceBar"></i></div>
+        <div class="metric"><span>INTERPOLATION</span><b id="interpolationInfo">—</b></div>
+        <div class="metric"><span>MODES S/G/I/X</span><b id="modeInfo">—</b></div>
+        <div class="panel-title second">DISPLAY</div>
+        <label>표면 강도 <output id="opacityValue">0.65</output><input id="heatOpacity" type="range" min="0" max="1" step="0.05" value="0.65"></label>
+        <label>표면 높이 <output id="heightValue">1.0×</output><input id="heightScale" type="range" min="0.2" max="3" step="0.1" value="1"></label>
+      </aside>
+    </section>
+  </main>
+
+  <dialog id="cameraPreview" class="camera-preview">
+    <header><span><i></i><b id="cameraPreviewName">GOALPOST-R</b> · LIVE PREVIEW</span><span class="preview-actions"><button id="toggleCameraPip" aria-label="PIP 모드 전환">PIP</button><button id="closeCameraPreview" aria-label="카메라 프리뷰 닫기">×</button></span></header>
+    <div id="cameraPreviewScene"><div id="annotationCrosshair" aria-hidden="true"></div><div id="annotationHint">CLICK THE DESIRED SCREEN CENTER</div></div>
+    <div class="camera-policy">
+      <div class="camera-policy-control"><label>ALGORITHM<select id="cameraPolicy"><option value="static">CALIBRATION VIEW · NO CONTROL</option><option value="rule">RULE AUTOFRAMER · REFERENCE</option><option value="rl_coverage_v2">SAFETY PPO · BASELINE</option><option value="rl_preference_v1" selected>USER PREFERENCE PPO · EXPERIMENT</option></select></label></div>
+      <div class="camera-policy-telemetry"><span>CAMERA FEEDBACK</span><b id="cameraPolicyInfo">HFOV — · TARGET —</b></div>
+      <div class="preference-launch"><span>PREFERENCE FEEDBACK</span><button id="openPreference">COMPARE A / B</button></div>
+      <div class="framing-annotation legacy-annotation">
+        <div class="annotation-heading"><span>FRAMING CORRECTION</span><span><label class="preview-corrected"><input id="previewCorrected" type="checkbox" checked>CORRECTED</label><button id="toggleAnnotation">EDIT</button></span></div>
+        <div class="annotation-nudges"><button data-pan="5">◀◀ LEFT</button><button data-pan="2">◀ LEFT</button><button data-pan="-2">RIGHT ▶</button><button data-pan="-5">RIGHT ▶▶</button><button data-hfov="4">WIDER ＋</button><button data-hfov="-4">TIGHTER −</button></div>
+        <label>DESIRED HFOV <input id="annotationHfov" type="range" min="18" max="75" step="0.1"><output id="annotationHfovValue">—</output></label>
+        <label>ARRIVE IN <input id="annotationTransition" type="range" min="0.2" max="3" step="0.1" value="1"><output id="annotationTransitionValue">1.0s</output></label>
+        <label>HOLD FOR <input id="annotationHold" type="range" min="0" max="6" step="0.5" value="2"><output id="annotationHoldValue">2.0s</output></label>
+        <label>REASON <select id="annotationReason"><option value="excess_left_margin">EXCESS LEFT MARGIN</option><option value="excess_right_margin">EXCESS RIGHT MARGIN</option><option value="too_tight">TOO TIGHT</option><option value="too_wide">TOO WIDE</option><option value="ball_risk">BALL LOSS RISK</option><option value="other">OTHER</option></select></label>
+        <label>NOTE <input id="annotationNote" type="text" maxlength="500" placeholder="optional"></label>
+        <div class="annotation-actions"><button id="undoAnnotation">UNDO LAST</button><button id="resetAnnotation">RESET</button><button id="saveAnnotation">SAVE CORRECTION</button><b id="annotationStatus">OFF</b></div>
+      </div>
+    </div>
+    <footer><span>GOALPOST-R FRAMING</span><span>WHEEL · FOV</span></footer>
+  </dialog>
+
+  <dialog id="preferenceDialog" class="preference-dialog">
+    <header><span><i></i>PREFERENCE REVIEW · <b id="preferenceCamera">CAMERA</b></span><button id="closePreference" aria-label="닫기">×</button></header>
+    <div class="preference-toolbar">
+      <label>CLIP <select id="preferenceDuration"><option value="3">3 SEC</option><option value="5" selected>5 SEC</option><option value="8">8 SEC</option></select></label>
+      <button id="replayPreference">▶ REPLAY</button>
+      <button id="newPreference">NEW PAIR</button>
+      <div class="preference-quota" title="첫 reward model 학습을 위한 권장 비교 수"><span id="preferenceQuotaText">0 / 100 · 100 LEFT</span><i><b id="preferenceQuotaBar"></b></i></div>
+      <b id="preferenceProgress">—</b>
+    </div>
+    <div class="preference-views">
+      <section><header><b>A</b><span>POLICY HIDDEN</span></header><div id="preferenceSceneA"></div><footer id="preferenceInfoA">—</footer></section>
+      <section><header><b>B</b><span>POLICY HIDDEN</span></header><div id="preferenceSceneB"></div><footer id="preferenceInfoB">—</footer></section>
+    </div>
+    <div class="preference-reasons">
+      <span>OPTIONAL REASON</span>
+      <label><input type="checkbox" value="ball_lost">BALL LOST</label><label><input type="checkbox" value="outside_field">OUTSIDE FIELD</label><label><input type="checkbox" value="bad_margin">BAD MARGIN</label><label><input type="checkbox" value="too_tight">TOO TIGHT</label><label><input type="checkbox" value="too_wide">TOO WIDE</label><label><input type="checkbox" value="abrupt_motion">ABRUPT MOTION</label><label><input type="checkbox" value="frequent_zoom">FREQUENT ZOOM</label>
+      <input id="preferenceNote" maxlength="500" placeholder="optional note">
+    </div>
+    <div class="preference-decisions">
+      <button data-choice="a">A IS BETTER <kbd>A</kbd></button><button data-choice="b">B IS BETTER <kbd>B</kbd></button><button data-choice="tie">ABOUT THE SAME <kbd>T</kbd></button><button data-choice="both_bad">BOTH BAD <kbd>X</kbd></button><button data-choice="skip">SKIP <kbd>S</kbd></button>
+      <b id="preferenceStatus">WATCH THE FULL CLIP</b>
+    </div>
+  </dialog>
+
+  <dialog id="shortcutDialog">
+    <form method="dialog"><button class="close">×</button><h2>KEYBOARD</h2>
+      <dl><dt>← / →</dt><dd>이전 / 다음 프레임</dd><dt>[ / ]</dt><dd>이전 / 다음 MISS</dd><dt>Space</dt><dd>재생 / 일시정지</dd><dt>1 / 2</dt><dd>Perspective / Top view</dd><dt>Camera click</dt><dd>선택한 카메라 시점</dd><dt>Esc</dt><dd>Perspective로 복귀</dd><dt>B</dt><dd>공 표시</dd><dt>P</dt><dd>사람 표시</dd><dt>H</dt><dd>확률맵 표시</dd><dt>R</dt><dd>현재 프레임 다시 읽기</dd><dt>?</dt><dd>단축키 보기</dd></dl>
+    </form>
+  </dialog>
+  <script>window.addEventListener('error',e=>{const s=document.getElementById('status');if(s)s.textContent=`SCENE ERROR · ${e.message}`});window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('status');if(s)s.textContent=`SCENE ERROR · ${e.reason?.message||e.reason}`});</script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

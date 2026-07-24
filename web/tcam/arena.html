@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PX Policy Comparison</title><link rel="stylesheet" href="arena.css"></head>
+<body><nav class="app-nav"><a href="/">SIMULATOR</a><a class="active" href="/arena.html">COMPARE</a><a href="/training/">TRAINING</a></nav><main>
+  <header><div><div class="eyebrow">PX SCOPE / CHECKPOINT DIAGNOSTICS</div><h1>POLICY COMPARISON</h1></div><span id="status">CONNECTING…</span></header>
+  <section class="toolbar panel">
+    <button id="play">▶ PLAY</button><button id="prev">‹</button><button id="next">›</button>
+    <label>CAMERA <select id="camera"></select></label>
+    <label>MODEL A <select id="policyA"></select></label>
+    <label>MODEL B <select id="policyB"></select></label>
+    <label>SPEED <select id="speed"><option>.25</option><option>.5</option><option selected>1</option><option>2</option></select></label>
+    <span id="clock">00:00.000</span>
+  </section>
+  <section class="timeline panel"><input id="seek" type="range" min="0" value="0" step="1"><b id="frameInfo">FRAME 0</b></section>
+  <section class="comparison">
+    <article class="policy panel"><header><h2 id="titleA">MODEL A</h2><span id="badgeA">WAIT</span></header><canvas id="canvasA"></canvas><div id="metricsA" class="metrics"></div></article>
+    <article class="policy panel"><header><h2 id="titleB">MODEL B</h2><span id="badgeB">WAIT</span></header><canvas id="canvasB"></canvas><div id="metricsB" class="metrics"></div></article>
+  </section>
+  <section class="guide panel"><b>HOW TO READ</b><span><i class="actual"></i> 실제 카메라 target/HFOV</span><span><i class="command"></i> 정책 command target</span><span><i class="ball"></i> 공</span><span><i class="player"></i> 선수</span><em>같은 프레임에서 공 이탈, target 지연, HFOV와 경기장 외부 노출을 비교합니다. 패널을 클릭하면 해당 프레임을 Simulator에서 엽니다.</em></section>
+</main><script type="module" src="arena.js"></script></body></html>

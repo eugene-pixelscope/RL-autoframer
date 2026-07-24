@@ -1,0 +1,27 @@
+{
+  "camera_manager_config_all": {
+    "name_to_camera_config_all": {
+      "Goalpost-R": {
+        "camera_common_config_all": {
+          "extrinsic_config_all": {
+            "config": {
+              "world_position": {
+                "x": -91569.3359375,
+                "y": -72.265625,
+                "z": 16467.7734375
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "known_position_set_config": {
+    "name_to_position": {
+      "SoccerLeftBottom": {"x": -52358, "y": -33865, "z": -234},
+      "SoccerLeftTop": {"x": -52405, "y": 33840, "z": -230},
+      "SoccerRightBottom": {"x": 52396, "y": -33916, "z": -235},
+      "SoccerRightTop": {"x": 52385, "y": 33818, "z": -233}
+    }
+  }
+}

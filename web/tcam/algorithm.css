@@ -1,0 +1,18 @@
+.algorithm-title {
+  margin-top: 18px;
+  padding-top: 15px !important;
+  border-top: 1px solid #3a4650;
+}
+
+.hypothesis.algorithm {
+  border-color: #315a60;
+}
+
+.hypothesis.algorithm summary b {
+  color: #58d6e7;
+}
+
+.hypothesis-panel.algorithm-active > .hypothesis:not(.algorithm) {
+  opacity: 0.32;
+  filter: saturate(0.25);
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PX Autoframer · Training Control</title><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<nav class="app-nav"><b>PX SCOPE</b><a href="/">SIMULATOR</a><a href="/arena.html">ARENA</a><a class="active" href="/training/">TRAINING</a></nav>
+<main>
+  <header><div><small>PX SCOPE / POLICY OPTIMIZATION</small><h1>TRAINING CONTROL</h1></div>
+    <div class="header-tools"><label class="run-picker"><span>EXPERIMENT</span><select id="runSelect"><option>DISCOVERING…</option></select><button id="refreshRuns" title="Refresh experiment list">↻</button></label><div class="status"><i id="dot"></i><span id="status">CONNECTING</span><b id="device">—</b></div></div></header>
+  <section class="progress panel"><div><span>UPDATE PROGRESS <i class="info-tip" tabindex="0" data-tip="전체 PPO parameter update 중 현재 완료된 횟수입니다. 한 update는 여러 병렬 환경에서 rollout을 수집하고 정책을 여러 번 최적화하는 단위입니다.">i</i></span><b id="progressLabel">0 / 0</b></div>
+    <div class="bar"><i id="progressBar"></i></div><div class="timing"><span id="elapsed">ELAPSED —</span><span id="eta">ETA —</span><span id="rate">— SAMPLES/S</span></div></section>
+  <section class="cards">
+    <article class="panel"><span>MEAN REWARD <i class="info-tip" tabindex="0" data-tip="학습 rollout에서 받은 보상의 평균입니다. 서로 다른 보상 설계의 모델끼리 절대값을 직접 비교하지 말고, 같은 실험 안에서 추세를 봅니다.">i</i></span><b id="reward">—</b><em>optimization objective</em></article>
+    <article class="panel"><span>BALL VISIBLE <i class="info-tip" tabindex="0" data-tip="탐색 행동을 포함한 학습 중 공이 카메라 화면 안에 있었던 프레임 비율입니다. 높을수록 좋지만 광각만으로 높이지 않았는지 함께 확인해야 합니다.">i</i></span><b id="visible">—</b><em>camera retention</em></article>
+    <article class="panel danger"><span>OUTSIDE FIELD <i class="info-tip" tabindex="0" data-tip="렌더링된 화면에서 경기장 지면 밖을 향한 샘플 비율입니다. 낮을수록 좋습니다. 선수 없는 화면 여백과는 다른 지표입니다.">i</i></span><b id="outside">—</b><em>invalid composition</em></article>
+    <article class="panel"><span>GPU MEMORY <i class="info-tip" tabindex="0" data-tip="현재 학습 프로세스가 할당하고 예약한 GPU 메모리입니다. 모델 품질 지표가 아니라 실행 상태 확인용입니다.">i</i></span><b id="gpu">—</b><em>allocated / reserved</em></article>
+    <article class="panel eval"><span>FIXED EVAL REWARD <i class="info-tip" tabindex="0" data-tip="탐색 노이즈를 끄고 항상 같은 장면에서 측정한 보상입니다. 학습 중 mean reward보다 checkpoint 비교에 더 적합합니다.">i</i></span><b id="evalReward">—</b><em>same scenes, no exploration</em></article>
+    <article class="panel eval"><span>EVAL BALL VISIBLE <i class="info-tip" tabindex="0" data-tip="고정 평가 장면에서 공이 화면 안에 있었던 비율입니다. 높을수록 좋으며 BEST 선정의 핵심 지표입니다.">i</i></span><b id="evalVisible">—</b><em>higher is better</em></article>
+    <article class="panel eval danger"><span>MAX CONTINUOUS MISS <i class="info-tip" tabindex="0" data-tip="고정 평가에서 공을 연속으로 놓친 가장 긴 시간입니다. 평균 가시율이 높아도 이 값이 크면 방송 중 긴 이탈이 있다는 뜻입니다. 낮을수록 좋습니다.">i</i></span><b id="evalMiss">—</b><em>lower is better</em></article>
+    <article class="panel eval danger"><span>EVAL OUTSIDE P95 <i class="info-tip" tabindex="0" data-tip="고정 평가 프레임 중 경기장 바깥 노출이 심한 상위 5% 경계값입니다. 낮을수록 좋으며 최악 구간의 구도를 보여줍니다.">i</i></span><b id="evalOutside">—</b><em>worst 5% composition</em></article>
+  </section>
+  <section class="panel guide"><div class="title"><b>TRAINING INTERPRETATION</b><span>BEGINNER GUIDE</span></div><div id="health"></div></section>
+  <section class="grid">
+    <article class="panel chart wide"><div class="title"><b>CAMERA QUALITY <i class="info-tip" tabindex="0" data-tip="학습 rollout의 보상, 공 가시율, 경기장 외부 노출 추세입니다. 탐색 노이즈가 포함되므로 전반적인 방향을 확인하는 용도입니다.">i</i></b><span>REWARD · VISIBLE · OUTSIDE</span></div><canvas id="quality"></canvas></article>
+    <article class="panel chart wide"><div class="title"><b>FIXED VALIDATION <i class="info-tip" tabindex="0" data-tip="5 update마다 같은 카메라와 같은 시간 구간을 탐색 없이 재생한 결과입니다. 서로 다른 checkpoint의 실제 성능 비교에 사용합니다.">i</i></b><span>SAME SCENES AT EVERY EVALUATION</span></div><canvas id="evaluation"></canvas></article>
+    <article class="panel chart"><div class="title"><b>PPO HEALTH <i class="info-tip" tabindex="0" data-tip="강화학습 최적화가 안정적인지 보는 진단 그래프입니다. POLICY LOSS는 정책 개선량, VALUE LOSS는 critic 예측 오차, KL은 이전 정책과의 변화량, CLIP FRACTION은 PPO가 과도한 변화를 제한한 샘플 비율입니다. 카메라 품질을 직접 나타내지는 않습니다.">i</i></b><span>LOSS · KL · CLIPPING</span></div><canvas id="ppo"></canvas></article>
+    <article class="panel chart"><div class="title"><b>MOTION & SAFETY <i class="info-tip" tabindex="0" data-tip="짧은 시간의 pan/zoom 방향 반전과 공 이탈 방지용 safety override 빈도를 보여줍니다. 지나치게 높으면 화면이 흔들리거나 정책 대신 안전장치에 의존한다는 뜻입니다.">i</i></b><span>REVERSAL · OVERRIDE</span></div><canvas id="motion"></canvas></article>
+    <article class="panel metrics"><div class="title"><b>LATEST UPDATE <i class="info-tip" tabindex="0" data-tip="가장 최근 PPO update의 원시 학습 지표입니다. 각 항목의 i에 마우스를 올리면 의미를 볼 수 있습니다.">i</i></b><span>OPTIMIZER TELEMETRY</span></div><div id="metricGrid"></div></article>
+    <article class="panel config"><div class="title"><b>RUN CONFIGURATION</b><span>IMMUTABLE</span></div><dl id="config"></dl></article>
+    <article class="panel cameras wide"><div class="title"><b>CAMERA VALIDATION</b><span>TRAINING CAMERAS + HOLDOUT</span></div><div id="cameras"></div></article>
+  </section>
+</main><script src="app.js"></script>
+</body></html>

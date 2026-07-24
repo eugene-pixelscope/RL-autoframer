@@ -1,0 +1,26 @@
+{
+  "video": "/home/kwon/Downloads/0719/Goalpost-전반.mov",
+  "replay": "/home/kwon/Downloads/0719/replay0719.jsonl",
+  "video_fps": {
+    "numerator": 60000,
+    "denominator": 1001
+  },
+  "frame_numbering": "zero_based",
+  "anchors": [
+    {
+      "video_frame_no": 517,
+      "video_pts_sec": 8.625283333333333,
+      "replay_t_epoch": 1784611010.235,
+      "tcam_frame_no": 1559,
+      "tcam_record_id": 74904,
+      "note": "Manual visual match supplied by user"
+    }
+  ],
+  "mapping": {
+    "type": "offset",
+    "replay_t_per_video_sec": 1.0,
+    "replay_t_offset_sec": 1784611001.6097167
+  },
+  "method": "manual",
+  "verified": false
+}

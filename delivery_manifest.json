@@ -1,0 +1,42 @@
+{
+  "name": "px-bcamdetector-0719-poc",
+  "created_at": "2026-07-22",
+  "entrypoint": "tools/replay/replay_bcam_tcam_mq.py",
+  "documentation": "docs/delivery.md",
+  "required": [
+    {
+      "path": "output/full-conf010-iou010/detections.jsonl",
+      "role": "bcam_mq_payload_jsonl",
+      "sha256": "1f17aac47790611f7b499c029cf2c75322e38ecb924990d5e9be57b4f2f4bb0f"
+    },
+    {
+      "path": "output/full-conf010-iou010/summary.json",
+      "role": "bcam_extraction_summary",
+      "sha256": "984e9a35ca9fcc83b1bdf306ad5c7bd091f64329216bc5bad26657b03a0e1225"
+    },
+    {
+      "path": "/home/kwon/Downloads/0719/replay0719.jsonl",
+      "role": "tcam_replay_jsonl",
+      "sha256": "7d1b6791b7ce0ece3d10e90527a449dc85049dfa9dea529fe42e0777b8444d7d"
+    },
+    {"path": "tools/replay/replay_bcam_tcam_mq.py", "role": "replay_entrypoint"},
+    {"path": "tools/test_local_mq_replay.py", "role": "local_integration_test"},
+    {"path": "pyproject.toml", "role": "python_project"},
+    {"path": "uv.lock", "role": "locked_dependencies"}
+  ],
+  "optional": [
+    {
+      "path": "/home/kwon/Downloads/0719/Goalpost-전반.mov",
+      "role": "bcam_source_video_for_reextraction"
+    },
+    {
+      "path": "/home/kwon/Downloads/0719/best.pt",
+      "role": "yolo_model_for_reextraction",
+      "sha256": "b4b97fdc5f08aa6ff7bb0cdc8e6c3bceed008bcdb5f04488169e800a03a05f37"
+    },
+    {"path": "/home/kwon/Downloads/jeju_bolin.json", "role": "simulator_field_and_camera_config"},
+    {"path": "tools/detection/extract_ball_detections.py", "role": "bcam_extractor"},
+    {"path": "simulator/tcam_simulator.py", "role": "tcam_simulator_server"},
+    {"path": "web/tcam", "role": "tcam_simulator_ui"}
+  ]
+}

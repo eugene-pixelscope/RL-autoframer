@@ -1,0 +1,14 @@
+.venv/
+output/
+__pycache__/
+*.py[cod]
+*.so
+build/
+.agents/
+.codex/
+models/*.pt
+models/*.onnx
+config/jeju_bolin_goalpost_calibrated.json
+
+# Deployment models stay local and are never committed.
+artifacts/live-test/*.pt
